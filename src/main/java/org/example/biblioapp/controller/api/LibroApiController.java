@@ -5,6 +5,7 @@ import org.example.biblioapp.model.Libro;
 import org.example.biblioapp.repository.LibroRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,6 +28,13 @@ public class LibroApiController {
                 .map(this::toDto)
                 .toList();
         return ResponseEntity.ok(libros);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<LibroResponseDTO> obtenerLibroApi(@PathVariable Integer id) {
+        return libroRepository.findById(id)
+                .map(libro ->ResponseEntity.ok(toDto(libro)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     private LibroResponseDTO toDto(Libro libro) {

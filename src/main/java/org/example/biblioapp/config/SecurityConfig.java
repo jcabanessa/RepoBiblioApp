@@ -20,7 +20,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         // Rutas públicas que no requieren iniciar sesión
-                        .requestMatchers("/","/login", "/usuarios/new", "/usuarios/registro", "/css/**", "/js/**","/img/**","/v3/api-docs/**","/swagger-ui/**").permitAll()
+                        .requestMatchers("/","/login","/error", "/usuarios/new", "/usuarios/registro", "/css/**", "/js/**","/img/**","/v3/api-docs/**","/swagger-ui/**").permitAll()
                         // Permitir que el formulario de guardar usuario funcione por POST sin loguearse
                         .requestMatchers(HttpMethod.POST, "/usuarios").permitAll()
                         // 1. Zona exclusiva para administradores (CRUD completo)

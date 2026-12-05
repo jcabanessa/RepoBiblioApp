@@ -12,6 +12,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
 public class ApiSecurityConfig {
@@ -20,18 +21,29 @@ public class ApiSecurityConfig {
     @Order(1)
     public SecurityFilterChain apiFilterChain(HttpSecurity http, ApiTokenService tokenService) throws Exception {
         ApiTokenFilter apiTokenFilter = new ApiTokenFilter(tokenService);
+        var apiMatcher = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
 
         http
-                .securityMatcher("/api/**")
+                .securityMatcher(apiMatcher)
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"error\":\"No autenticado o token inválido\"}");
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpStatus.FORBIDDEN.value());
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"error\":\"Acceso denegado: se requiere rol ADMIN\"}");
+                        })
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/usuarios").hasAuthority("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/prestamos", "/api/libros").hasAnyAuthority("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios").hasAuthority("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/prestamos", "/api/prestamos/**", "/api/libros", "/api/libros/**")
+                        .hasAnyAuthority("ADMIN", "USER")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(apiTokenFilter, UsernamePasswordAuthenticationFilter.class);
