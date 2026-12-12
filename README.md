@@ -1,97 +1,110 @@
-# BiblioApp · Productos 2 y 3 (FP065)
+## Producto 4 - API REST con JWT
 
-Aplicación web de gestión de biblioteca realizada con Java 21, Spring Boot 4.1.1, Spring MVC, Spring Data JPA, Thymeleaf, Spring Security, MySQL y Docker Compose.
+En el Producto 4 se amplía la aplicación Spring Library
+desarrollada durante los productos anteriores.
 
-## Funcionalidades
+Se incorporan endpoints REST públicos y protegidos,
+autenticación mediante JWT, control de acceso por roles
+y documentación mediante OpenAPI y Swagger UI.
 
-### Producto 2
-- Modelo MVC para `Libro`, `Usuario` y `Prestamo`.
-- Persistencia mediante Spring Data JPA y MySQL.
-- Relación Usuario 1:N Préstamo y Libro 1:N Préstamo.
-- CRUD administrativo de libros, usuarios y préstamos.
-- Vistas Thymeleaf y diseño responsive con Bootstrap.
-- Entorno reproducible con Docker.
+### Tecnologías utilizadas
 
-### Producto 3
-- Registro e inicio de sesión con Spring Security.
-- Contraseñas cifradas con BCrypt.
-- Roles `ADMIN` y `USER`.
-- `/admin/**`: altas, modificaciones y bajas, sólo para ADMIN.
-- `/user/**`: área privada y consulta de préstamos del usuario autenticado.
-- Registro público: todas las cuentas nuevas reciben el rol `USER`.
-- Relación entre la cuenta autenticada y sus préstamos de biblioteca.
+- Java 21
+- Spring Boot
+- Spring Security
+- JWT (HS256)
+- Spring Data JPA
+- MySQL
+- Docker Compose
+- Maven
+- Swagger UI
+- Postman
 
-## Ejecución recomendada: Docker Compose
+### Configuración del entorno
 
-Desde la raíz del proyecto:
-
-```bash
-docker compose up --build
-```
-
-Abrir:
-
-- Aplicación: `http://localhost:8090`
-- MySQL del proyecto: `localhost:3310`
-
-Se han elegido los puertos 8090 y 3310 para no interferir con otros proyectos locales que usan 8080 y 3307.
-
-Para detener:
-
-```bash
-docker compose down
-```
-
-Para reiniciar también la base de datos desde cero:
-
-```bash
-docker compose down -v
-docker compose up --build
-```
-
-## Ejecución desde IntelliJ / Maven
-
-1. Arrancar sólo MySQL:
-
-```bash
-docker compose up -d mysql
-```
-
-2. Ejecutar:
-
-```bash
-./mvnw spring-boot:run
-```
-
-En Windows:
+Desde CMD en Windows, configurar las variables de entorno:
 
 ```cmd
+set "BIBLIO_DB_PASSWORD=TU_CONTRASENA_MYSQL"
+set "BIBLIO_DB_ROOT_PASSWORD=TU_CONTRASENA_ROOT"
+set "BIBLIO_DEMO_ADMIN_PASSWORD=TU_CONTRASENA_ADMIN"
+set "BIBLIO_DEMO_USER_PASSWORD=TU_CONTRASENA_USER"
+```
+
+Generar una clave JWT aleatoria de 256 bits:
+
+```cmd
+for /f "delims=" %i in ('powershell -NoProfile -Command "$b=New-Object byte[] 32; $r=[System.Security.Cryptography.RandomNumberGenerator]::Create(); $r.GetBytes($b); [Convert]::ToBase64String($b); $r.Dispose()"') do @set "BIBLIO_JWT_SECRET=%i"
+```
+
+Las contraseñas de demostración son opcionales y permiten
+crear las siguientes cuentas si no existen previamente:
+
+- Administrador: admin@biblioteca.local
+- Usuario: usuario@biblioteca.local
+
+En una base de datos existente, las credenciales de MySQL
+deben coincidir con las configuradas anteriormente.
+
+### Ejecución en local
+
+Desde la misma terminal:
+
+```cmd
+docker compose up -d mysql
+mvnw.cmd clean test
 mvnw.cmd spring-boot:run
 ```
 
-La aplicación quedará disponible en `http://localhost:8090`.
+Esperar a que MySQL esté disponible antes de ejecutar Maven.
 
-## Usuarios de demostración
+### Direcciones de acceso
 
-| Rol | Email | Contraseña |
+- Aplicación web: http://localhost:8090
+- Swagger UI: http://localhost:8090/swagger-ui/index.html
+- OpenAPI: http://localhost:8090/v3/api-docs
+- MySQL: localhost:3310
+
+### Endpoints REST
+
+| Método | Endpoint | Acceso |
 |---|---|---|
-| ADMIN | `admin@biblioteca.local` | `Admin123!` |
-| USER | `usuario@biblioteca.local` | `Usuario123!` |
+| GET | /api/public/libros | Público |
+| GET | /api/public/libros/{id} | Público |
+| POST | /api/auth/login | Público |
+| GET | /api/libros | USER y ADMIN |
+| GET | /api/prestamos | USER y ADMIN |
+| GET | /api/usuarios | ADMIN |
 
-Estas credenciales son exclusivamente de demostración para el proyecto académico.
+### Autenticación
 
-## Rutas principales
+Para acceder a los endpoints protegidos es necesario
+obtener un token JWT mediante POST /api/auth/login,
+proporcionando el correo electrónico y la contraseña.
 
-| Ruta | Acceso | Función |
-|---|---|---|
-| `/` | Público | Inicio |
-| `/login` | Público | Login |
-| `/register` | Público | Registro |
-| `/libros` | Autenticado | Consulta del catálogo |
-| `/user` | USER / ADMIN | Área privada |
-| `/user/prestamos` | USER / ADMIN | Préstamos del usuario autenticado |
-| `/usuarios` | ADMIN | Listado de usuarios |
-| `/prestamos` | ADMIN | Listado completo de préstamos |
-| `/admin/**` | ADMIN | Crear, modificar y borrar |
+El token debe incluirse en la cabecera Authorization:
 
-Consulta `docs/PRODUCTO2.md` y `docs/PRODUCTO3.md` para los diagramas y la correspondencia con los enunciados.
+Authorization: Bearer TOKEN_JWT
+
+Los tokens tienen una duración de una hora.
+
+### Seguridad y privacidad
+
+- Contraseñas de usuarios almacenadas mediante BCrypt.
+- Tokens JWT firmados mediante HS256.
+- Claves y credenciales configuradas mediante variables de entorno.
+- API REST sin sesiones.
+- Control de acceso mediante roles USER y ADMIN.
+- Los usuarios únicamente pueden consultar sus propios préstamos.
+- Los administradores pueden consultar todos los préstamos.
+- Utilización de DTO para controlar los datos devueltos en JSON.
+
+### Comprobaciones realizadas
+
+- Acceso a endpoints públicos: HTTP 200.
+- Acceso protegido sin autenticación: HTTP 401.
+- Autenticación correcta mediante JWT: HTTP 200.
+- Acceso sin los permisos necesarios: HTTP 403.
+- Acceso autorizado mediante JWT: HTTP 200.
+- Documentación de seis endpoints mediante Swagger UI.
+- Compilación y ejecución de pruebas con Maven.

@@ -4,14 +4,14 @@ services:
     environment:
       MYSQL_DATABASE: biblio_db
       MYSQL_USER: biblio
-      MYSQL_PASSWORD: biblio
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_PASSWORD: ${BIBLIO_DB_PASSWORD:?Configurar contraseña MySQL}
+      MYSQL_ROOT_PASSWORD: ${BIBLIO_DB_ROOT_PASSWORD:?Configurar contraseña root}
     ports:
-      - "3310:3306"
+      - "127.0.0.1:3310:3306"
     volumes:
       - biblio_mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ubiblio", "-pbiblio"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -26,9 +26,12 @@ services:
       SERVER_PORT: 8080
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/biblio_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Europe/Madrid
       SPRING_DATASOURCE_USERNAME: biblio
-      SPRING_DATASOURCE_PASSWORD: biblio
+      SPRING_DATASOURCE_PASSWORD: ${BIBLIO_DB_PASSWORD}
+      BIBLIO_JWT_SECRET: ${BIBLIO_JWT_SECRET}
+      BIBLIO_DEMO_ADMIN_PASSWORD: ${BIBLIO_DEMO_ADMIN_PASSWORD:-}
+      BIBLIO_DEMO_USER_PASSWORD: ${BIBLIO_DEMO_USER_PASSWORD:-}
     ports:
-      - "8090:8080"
+      - "127.0.0.1:8090:8080"
 
 volumes:
   biblio_mysql_data:
