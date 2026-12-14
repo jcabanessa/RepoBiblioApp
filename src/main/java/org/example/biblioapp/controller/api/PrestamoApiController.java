@@ -10,10 +10,17 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/prestamos")
+@Tag(name = "Prestamos", description = "Consulta de prestamos, necesita token de USER o ADMIN")
+@SecurityRequirement(name = "bearerAuth")
 public class PrestamoApiController {
     private final PrestamoRepository prestamoRepository;
 
@@ -25,6 +32,9 @@ public class PrestamoApiController {
     }
 
     @GetMapping
+    @Operation(summary = "Listar prestamos", description = "El USER ve sus prestamos y el ADMIN todos")
+    @ApiResponse(responseCode = "200", description = "Listado obtenido correctamente")
+    @ApiResponse(responseCode = "401", description = "Falta el token o no es valido")
     public ResponseEntity<List<PrestamoResponseDTO>> listarPrestamosApi(Authentication authentication) {
         boolean admin = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));

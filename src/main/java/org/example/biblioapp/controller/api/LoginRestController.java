@@ -15,12 +15,17 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.web.bind.annotation.*;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Autenticacion", description = "Login para obtener el token JWT")
 public class LoginRestController {
     private final UserDetailsService users;
     private final PasswordEncoder passwordEncoder;
@@ -37,6 +42,10 @@ public class LoginRestController {
     public record LoginResponse(String token, String tokenType, String rol, long expiresIn) {}
 
     @PostMapping("/login")
+    @Operation(summary = "Iniciar sesion y obtener el token",
+            description = "Devuelve un token JWT que hay que enviar como Bearer en los endpoints securizados")
+    @ApiResponse(responseCode = "200", description = "Login correcto, devuelve el token")
+    @ApiResponse(responseCode = "401", description = "Credenciales incorrectas")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
         UserDetails user;
         try {
